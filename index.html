@@ -1,4 +1,4 @@
-html_code = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -759,7 +759,7 @@ html_code = """<!DOCTYPE html>
         `;
       } else {
         const charsHtml = [...(card.hanzi || "")]
-          .map(ch => /[\u4e00-\u9fff]/.test(ch)
+          .map(ch => /[一-鿿]/.test(ch)
             ? `<span class="hanzi-char" data-char="${escapeHtml(ch)}" title="Bấm để xem nét vẽ">${escapeHtml(ch)}</span>`
             : `<span class="hanzi-char" style="cursor:default;">${escapeHtml(ch)}</span>`
           ).join("");
@@ -1054,9 +1054,3 @@ html_code = """<!DOCTYPE html>
   </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_code.strip() + "\n")
-
-print("Saved index.html successfully, lines:", len((html_code.strip() + "\n").splitlines()))

@@ -883,6 +883,7 @@
       renderAll();
     }
 
+    // Vuốt trái / phải trên thẻ để chuyển thẻ trước / thẻ sau
     let touchStartX = 0;
     let touchStartY = 0;
     const swipeThreshold = 50;
@@ -1020,4 +1021,37 @@
     document.getElementById("btnForgot").addEventListener("click", () => setCardStatus("forgot"));
     document.getElementById("btnUnsure").addEventListener("click", () => setCardStatus("unsure"));
     document.getElementById("btnKnow").addEventListener("click", () => setCardStatus("know"));
-    document.getElementById
+    document.getElementById("flipBtn").addEventListener("click", flipCard);
+    document.getElementById("nextBtn").addEventListener("click", nextCard);
+    document.getElementById("prevBtn").addEventListener("click", prevCard);
+    document.getElementById("shuffleBtn").addEventListener("click", shuffleCards);
+    document.getElementById("swapBtn").addEventListener("click", () => { viFirst = !viFirst; isFlipped = false; renderCard(); });
+    document.getElementById("themeBtn").addEventListener("click", () => { document.body.classList.toggle("dark"); });
+
+    document.getElementById("replayStrokeBtn").addEventListener("click", () => { if (writerInstance) writerInstance.animateCharacter(); });
+    document.getElementById("closeModalBtn").addEventListener("click", () => { strokeModal.classList.remove("open"); });
+    strokeModal.addEventListener("click", (e) => { if (e.target === strokeModal) strokeModal.classList.remove("open"); });
+
+    document.addEventListener("keydown", (e) => {
+      if (strokeModal.classList.contains("open")) {
+        if (e.key === "Escape") strokeModal.classList.remove("open");
+        return;
+      }
+      if (e.code === "Space") { e.preventDefault(); flipCard(); }
+      else if (e.code === "ArrowRight") nextCard();
+      else if (e.code === "ArrowLeft") prevCard();
+      else if (e.key === "1") setCardStatus("forgot");
+      else if (e.key === "2") setCardStatus("unsure");
+      else if (e.key === "3") setCardStatus("know");
+      else if (e.key.toLowerCase() === "s") {
+        const list = getFilteredCards();
+        if (list[currentIndex]) speakText(list[currentIndex].hanzi);
+      }
+    });
+
+    loadFromStorage();
+    renderAll();
+  </script>
+</body>
+</html>
+```[cite: 9]

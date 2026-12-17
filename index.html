@@ -1026,9 +1026,7 @@
     document.getElementById("prevBtn").addEventListener("click", prevCard);
     document.getElementById("shuffleBtn").addEventListener("click", shuffleCards);
     document.getElementById("swapBtn").addEventListener("click", () => { viFirst = !viFirst; isFlipped = false; renderCard(); });
-    document.getElementById("themeBtn").addEventListener("click", () => { document.body.classList.toggle("dark"); });
-
-    document.getElementById("replayStrokeBtn").addEventListener("click", () => { if (writerInstance) writerInstance.animateCharacter(); });
+    document.getElementById("themeBtn").addEventListener("click", () => { document.body.classList.toggle("dark"); });document.getElementById("replayStrokeBtn").addEventListener("click", () => { if (writerInstance) writerInstance.animateCharacter(); });
     document.getElementById("closeModalBtn").addEventListener("click", () => { strokeModal.classList.remove("open"); });
     strokeModal.addEventListener("click", (e) => { if (e.target === strokeModal) strokeModal.classList.remove("open"); });
 

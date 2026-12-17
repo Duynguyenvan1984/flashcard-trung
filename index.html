@@ -208,6 +208,7 @@
       perspective: 1000px;
       cursor: pointer;
       user-select: none;
+      touch-action: pan-y;
     }
 
     .card {
@@ -535,6 +536,7 @@
 
     <div class="hint">
       File Excel (6 cột): <b>A:</b> Chữ Hán &nbsp;|&nbsp; <b>B:</b> Pinyin &nbsp;|&nbsp; <b>C:</b> Hán Việt &nbsp;|&nbsp; <b>D:</b> Nghĩa &nbsp;|&nbsp; <b>E:</b> Ví dụ &nbsp;|&nbsp; <b>F:</b> Nghĩa ví dụ<br />
+      Cảm ứng: <b>Chạm</b> (lật) &nbsp;•&nbsp; <b>Vuốt trái</b> (thẻ sau) &nbsp;•&nbsp; <b>Vuốt phải</b> (thẻ trước)<br />
       Phím tắt: <b>Space</b> (lật) &nbsp;•&nbsp; <b>1</b> (Quên) &nbsp;•&nbsp; <b>2</b> (Chưa chắc) &nbsp;•&nbsp; <b>3</b> (Đã nhớ) &nbsp;•&nbsp; <b>←/→</b> (chuyển) &nbsp;•&nbsp; <b>S</b> (loa).
     </div>
   </div>
@@ -610,6 +612,7 @@
     let isFlipped = false;
     let viFirst = true;
     let writerInstance = null;
+    let suppressNextClick = false;
 
     const excelInput = document.getElementById("excelInput");
     const fontInput = document.getElementById("fontInput");
@@ -735,7 +738,7 @@
 
       const showVi = viFirst ? !isFlipped : isFlipped;
       cardBadge.textContent = isFlipped ? "Mặt sau" : "Mặt trước";
-      cardIndex.textContent = `${currentIndex + 1} / ${list.length}`;
+      cardIndex.textContent = `${currentIndex + 1} /${list.length}`;
 
       if (showVi) {
         let viExHtml = "";
@@ -750,271 +753,4 @@
         cardContent.innerHTML = `
           <div class="vi-block">
             <div class="vi-row"><span class="vi-label">Hán Việt:</span> ${escapeHtml(card.han_viet)}</div>
-            <div class="vi-row"><span class="vi-label">Nghĩa:</span> ${escapeHtml(card.meaning)}</div>
-            ${viExHtml}
-          </div>
-        `;
-      } else {
-        const charsHtml = [...(card.hanzi || "")]
-          .map(ch => /[\u4e00-\u9fff]/.test(ch)
-            ? `<span class="hanzi-char" data-char="${escapeHtml(ch)}" title="Bấm để xem nét vẽ">${escapeHtml(ch)}</span>`
-            : `<span class="hanzi-char" style="cursor:default;">${escapeHtml(ch)}</span>`
-          ).join("");
-
-        let exampleHtml = "";
-        if (card.example || card.example_meaning) {
-          exampleHtml = `
-            <div class="example-box">
-              <div class="example-header">
-                <span>Ví dụ</span>
-                ${card.example ? `<button class="icon-btn" id="speakExampleBtn" style="padding:2px 8px;font-size:12px;">🔊 Nghe câu</button>` : ""}
-              </div>
-              ${card.example ? `<div class="example-cn">${escapeHtml(card.example)}</div>` : ""}
-              ${card.example_meaning ? `<div class="example-meaning">${escapeHtml(card.example_meaning)}</div>` : ""}
-            </div>
-          `;
-        }
-
-        cardContent.innerHTML = `
-          <div class="hanzi-wrap">${charsHtml}</div>
-          <div class="pinyin">${escapeHtml(card.pinyin)}</div>
-          ${exampleHtml}
-        `;
-
-        cardContent.querySelectorAll(".hanzi-char[data-char]").forEach(el => {
-          el.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            openStrokeModal(el.getAttribute("data-char"));
-          });
-        });
-
-        const speakExBtn = document.getElementById("speakExampleBtn");
-        if (speakExBtn) {
-          speakExBtn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            const cnPart = (card.example || "").split("(")[0].trim();
-            speakText(cnPart || card.example);
-          });
-        }
-      }
-      saveToStorage();
-    }
-
-    function renderAll() {
-      renderDeckTabs();
-      renderStats();
-      renderCard();
-    }
-
-    function setCardStatus(newStatus) {
-      const list = getFilteredCards();
-      if (!list.length) return;
-      const card = list[currentIndex];
-      card.status = newStatus;
-      isFlipped = false;
-      if (activeFilter === "all" || activeFilter === newStatus) {
-        currentIndex = (currentIndex + 1) % list.length;
-      }
-      renderAll();
-    }
-
-    function speakText(text) {
-      if (!text || !("speechSynthesis" in window)) {
-        alert("Trình duyệt của bạn không hỗ trợ phát âm.");
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "zh-CN";
-      utter.rate = 0.85;
-      window.speechSynthesis.speak(utter);
-    }
-
-    function openStrokeModal(char) {
-      strokeTitle.textContent = `Thứ tự nét vẽ: ${char}`;
-      strokeTarget.innerHTML = "";
-      strokeModal.classList.add("open");
-
-      if (typeof HanziWriter === "undefined") {
-        strokeTarget.innerHTML = "<div style='padding:12px;color:#555;'>Không tải được dữ liệu nét vẽ (cần mạng khi xem lần đầu).</div>";
-        return;
-      }
-      try {
-        writerInstance = HanziWriter.create("strokeTarget", char, {
-          width: 220, height: 220, padding: 10,
-          showOutline: true, strokeAnimationSpeed: 1, delayBetweenStrokes: 200,
-          strokeColor: "#1e3a5f", radicalColor: "#c53030"
-        });
-        writerInstance.animateCharacter();
-      } catch (err) {
-        strokeTarget.innerHTML = "<div style='padding:12px;color:#555;'>Chưa có dữ liệu nét cho ký tự này.</div>";
-      }
-    }
-
-    function flipCard() { isFlipped = !isFlipped; renderCard(); }
-    function nextCard() {
-      const list = getFilteredCards();
-      if (!list.length) return;
-      currentIndex = (currentIndex + 1) % list.length;
-      isFlipped = false;
-      renderCard();
-    }
-    function prevCard() {
-      const list = getFilteredCards();
-      if (!list.length) return;
-      currentIndex = (currentIndex - 1 + list.length) % list.length;
-      isFlipped = false;
-      renderCard();
-    }
-
-    function shuffleCards() {
-      const list = decks[currentDeckName];
-      if (!list) return;
-      for (let i = list.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
-      }
-      currentIndex = 0; isFlipped = false;
-      renderAll();
-    }
-
-    document.querySelectorAll(".filter-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.getAttribute("data-filter");
-        currentIndex = 0;
-        isFlipped = false;
-        renderCard();
-      });
-    });
-
-    excelInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const defaultName = file.name.replace(/\.(xlsx|xls|csv)$/i, "");
-      const deckName = prompt("Nhập tên cho bộ thẻ này (ví dụ: HSK1, HSK2, Bài 1...):", defaultName);
-      if (!deckName || !deckName.trim()) {
-        excelInput.value = "";
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-        if (!rows.length) { alert("File Excel trống!"); return; }
-
-        const firstCell = String(rows[0][0] || "").trim().toLowerCase();
-        const startIdx = ["hanzi", "chữ hán", "tu", "từ", "stt"].includes(firstCell) ? 1 : 0;
-
-        const parsed = [];
-        for (let i = startIdx; i < rows.length; i++) {
-          const r = rows[i];
-          if (!r || r.every(c => String(c || "").trim() === "")) continue;
-          parsed.push({
-            hanzi: String(r[0] || "").trim(),
-            pinyin: String(r[1] || "").trim(),
-            han_viet: String(r[2] || "").trim(),
-            meaning: String(r[3] || "").trim(),
-            example: String(r[4] || "").trim(),
-            example_meaning: String(r[5] || "").trim(),
-            status: "new"
-          });
-        }
-
-        if (!parsed.length) { alert("Không tìm thấy dữ liệu hợp lệ."); return; }
-
-        const cleanName = deckName.trim();
-        decks[cleanName] = parsed;
-        currentDeckName = cleanName;
-        activeFilter = "all";
-        document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-filter") === "all"));
-        currentIndex = 0;
-        isFlipped = false;
-        excelInput.value = "";
-        renderAll();
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
-    document.getElementById("deleteDeckBtn").addEventListener("click", () => {
-      const names = Object.keys(decks);
-      if (names.length <= 1) {
-        alert("Cần giữ lại ít nhất 1 bộ thẻ.");
-        return;
-      }
-      if (confirm(`Bạn có chắc muốn xóa bộ thẻ "${currentDeckName}"?`)) {
-        delete decks[currentDeckName];
-        currentDeckName = Object.keys(decks)[0];
-        currentIndex = 0;
-        isFlipped = false;
-        renderAll();
-      }
-    });
-
-    fontInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (evt) => {
-        try {
-          const fontName = "CustomHanziFont";
-          const fontFace = new FontFace(fontName, evt.target.result);
-          const loaded = await fontFace.load();
-          document.fonts.add(loaded);
-          document.documentElement.style.setProperty("--hanzi-font", `"${fontName}", "Microsoft YaHei", sans-serif`);
-          fontInfo.textContent = `Font: ${file.name}`;
-        } catch (err) {
-          alert("Không thể nạp file font này. Hãy chọn file .ttf, .otf hoặc .woff2 hợp lệ.");
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    });
-
-    cardScene.addEventListener("click", flipCard);
-    document.getElementById("speakBtn").addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      const list = getFilteredCards();
-      if (list[currentIndex]) speakText(list[currentIndex].hanzi);
-    });
-    document.getElementById("btnForgot").addEventListener("click", () => setCardStatus("forgot"));
-    document.getElementById("btnUnsure").addEventListener("click", () => setCardStatus("unsure"));
-    document.getElementById("btnKnow").addEventListener("click", () => setCardStatus("know"));
-    document.getElementById("flipBtn").addEventListener("click", flipCard);
-    document.getElementById("nextBtn").addEventListener("click", nextCard);
-    document.getElementById("prevBtn").addEventListener("click", prevCard);
-    document.getElementById("shuffleBtn").addEventListener("click", shuffleCards);
-    document.getElementById("swapBtn").addEventListener("click", () => { viFirst = !viFirst; isFlipped = false; renderCard(); });
-    document.getElementById("themeBtn").addEventListener("click", () => { document.body.classList.toggle("dark"); });
-
-    document.getElementById("replayStrokeBtn").addEventListener("click", () => { if (writerInstance) writerInstance.animateCharacter(); });
-    document.getElementById("closeModalBtn").addEventListener("click", () => { strokeModal.classList.remove("open"); });
-    strokeModal.addEventListener("click", (e) => { if (e.target === strokeModal) strokeModal.classList.remove("open"); });
-
-    document.addEventListener("keydown", (e) => {
-      if (strokeModal.classList.contains("open")) {
-        if (e.key === "Escape") strokeModal.classList.remove("open");
-        return;
-      }
-      if (e.code === "Space") { e.preventDefault(); flipCard(); }
-      else if (e.code === "ArrowRight") nextCard();
-      else if (e.code === "ArrowLeft") prevCard();
-      else if (e.key === "1") setCardStatus("forgot");
-      else if (e.key === "2") setCardStatus("unsure");
-      else if (e.key === "3") setCardStatus("know");
-      else if (e.key.toLowerCase() === "s") {
-        const list = getFilteredCards();
-        if (list[currentIndex]) speakText(list[currentIndex].hanzi);
-      }
-    });
-
-    loadFromStorage();
-    renderAll();
-  </script>
-</body>
-</html>
+            <div class="vi-row"><span class="vi-label">Nghĩa
